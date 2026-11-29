@@ -1,0 +1,95 @@
+reverse control 1/5: ac1-commit-inside-sdk
+defect: the SDK commits by itself, so a business rollback cannot take the row back
+file: audit_sdk/recorder.py
+test: tests/test_ac1_rollback.py::test_business_rollback_leaves_zero_audit_rows
+expected: non-zero exit with that test failing
+observed: exit=1 expected_test_named=True
+verdict: DETECTED
+
+--- captured output ---
+.FFF.                                                                    [100%]
+================================== FAILURES ===================================
+________________ test_business_rollback_leaves_zero_audit_rows ________________
+
+session = <sqlalchemy.orm.session.Session object at 0x0000024AEC233690>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+org_id = UUID('11111111-1111-4111-8111-111111111111')
+
+    def test_business_rollback_leaves_zero_audit_rows(session, context, org_id) -> None:
+        """AC1: raise after the audit row was staged, then check both tables."""
+        member = _seed(session, org_id)
+        with pytest.raises(RuntimeError, match="business step failed"):
+            with audit_sdk.bound_context(context), audit_sdk.session_scope(session), session.begin():
+                member.status = "active"
+                audit_sdk.record(
+                    "member.activate",
+                    "member",
+                    str(member.id),
+                    "activate member",
+                    before={"status": "pending"},
+                    after={"status": "active"},
+                )
+                raise RuntimeError("business step failed")
+    
+        outbox, log = _counts(session)
+>       assert (outbox, log) == (0, 0), f"expected no audit rows after rollback, got {outbox}/{log}"
+E       AssertionError: expected no audit rows after rollback, got 1/0
+E       assert (1, 0) == (0, 0)
+E         
+E         At index 0 diff: 1 != 0
+E         Use -v to get more diff
+
+tests\test_ac1_rollback.py:69: AssertionError
+________________ test_rollback_keeps_previously_committed_rows ________________
+
+session = <sqlalchemy.orm.session.Session object at 0x0000024AEC224510>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+org_id = UUID('11111111-1111-4111-8111-111111111111')
+
+    def test_rollback_keeps_previously_committed_rows(session, context, org_id) -> None:
+        """AC1 boundary: the guarantee is per transaction, not a global wipe."""
+        member = _seed(session, org_id)
+        with audit_sdk.bound_context(context), audit_sdk.session_scope(session), session.begin():
+            audit_sdk.record("member.note", "member", str(member.id), "first change")
+    
+        with pytest.raises(RuntimeError):
+            with audit_sdk.bound_context(context), audit_sdk.session_scope(session), session.begin():
+                audit_sdk.record("member.note", "member", str(member.id), "second change")
+                raise RuntimeError("business step failed")
+    
+        outbox, _ = _counts(session)
+>       assert outbox == 1, "only the committed row survives; the failed one never landed"
+E       AssertionError: only the committed row survives; the failed one never landed
+E       assert 2 == 1
+
+tests\test_ac1_rollback.py:84: AssertionError
+______________ test_publisher_never_resurrects_rolled_back_rows _______________
+
+session = <sqlalchemy.orm.session.Session object at 0x0000024AEC5F8E90>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+org_id = UUID('11111111-1111-4111-8111-111111111111')
+
+    def test_publisher_never_resurrects_rolled_back_rows(session, context, org_id) -> None:
+        """AC1 boundary: running the publisher after a rollback publishes nothing."""
+        member = _seed(session, org_id)
+        with pytest.raises(RuntimeError):
+            with audit_sdk.bound_context(context), audit_sdk.session_scope(session), session.begin():
+                audit_sdk.record("member.activate", "member", str(member.id), "activate member")
+                raise RuntimeError("business step failed")
+    
+        result = audit_sdk.publish_pending(session)
+        outbox, log = _counts(session)
+>       assert result.published == 0
+E       assert 1 == 0
+E        +  where 1 = PublishResult(published=1, already_present=0, scanned=1).published
+
+tests\test_ac1_rollback.py:97: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_ac1_rollback.py::test_business_rollback_leaves_zero_audit_rows
+FAILED tests/test_ac1_rollback.py::test_rollback_keeps_previously_committed_rows
+FAILED tests/test_ac1_rollback.py::test_publisher_never_resurrects_rolled_back_rows
+3 failed, 2 passed in 0.55s
+<path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))

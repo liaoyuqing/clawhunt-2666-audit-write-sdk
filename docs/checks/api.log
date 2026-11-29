@@ -1,0 +1,27 @@
+$ python -m pytest tests/test_api_integration.py -v -p no:cacheprovider
+exit=0 duration=2.05s
+
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- python
+rootdir: .
+configfile: pyproject.toml
+plugins: asyncio-1.5.0, cov-6.0.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 5 items
+
+tests/test_api_integration.py::test_activation_writes_one_audit_row PASSED [ 20%]
+tests/test_api_integration.py::test_failed_request_leaves_no_audit_row PASSED [ 40%]
+tests/test_api_integration.py::test_request_without_token_is_rejected PASSED [ 60%]
+tests/test_api_integration.py::test_forwarded_chain_is_resolved_through_the_trusted_hop PASSED [ 80%]
+tests/test_api_integration.py::test_published_row_is_readable_through_the_api PASSED [100%]
+
+============================== warnings summary ===============================
+<path>  <path> DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 5 passed, 1 warning in 0.89s =========================
+<path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))

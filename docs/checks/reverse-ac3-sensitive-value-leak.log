@@ -1,0 +1,312 @@
+reverse control 4/5: ac3-sensitive-value-leak
+defect: sensitive values are copied straight into the row and the re-check catches it
+file: audit_sdk/fields.py
+test: tests/test_ac3_whitelist.py::test_sensitive_fields_record_only_the_change_flag
+expected: non-zero exit with that test failing
+observed: exit=1 expected_test_named=True
+verdict: DETECTED
+
+--- captured output ---
+FFF.FF........                                                           [100%]
+================================== FAILURES ===================================
+_____________ test_non_whitelisted_fields_never_reach_the_summary _____________
+
+session = <sqlalchemy.orm.session.Session object at 0x00000269E106F150>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+
+    def test_non_whitelisted_fields_never_reach_the_summary(session, context) -> None:
+        """AC3: the two excluded keys must not appear by name or by value."""
+>       row = _stage(session, context, before=BEFORE, after=AFTER)
+
+tests\test_ac3_whitelist.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_ac3_whitelist.py:40: in _stage
+    audit_sdk.record(
+audit_sdk\recorder.py:62: in record
+    policy.assert_clean(diff, before=before, after=after)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = FieldPolicy(whitelist=frozenset({'phone', 'status', 'owner', 'id_card', 'amount_cents', 'stage', 'name'}), sensitive=frozenset({'id_card', 'amount_cents', 'phone'}), bucketed=frozenset({'amount_cents'}), max_value_chars=120)
+payload = {'changed_fields': ['amount_cents', 'owner', 'phone', 'stage', 'status'], 'fields': [{'after': 130000, 'band': {'after...', ...}, {'after': 'member', 'before': 'lead', 'changed': True, 'field': 'stage', ...}, ...], 'ignored_field_count': 2}
+
+    def assert_clean(
+        self,
+        payload: Mapping[str, Any] | str,
+        *,
+        before: Mapping[str, Any] | None = None,
+        after: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Raise if the stored summary leaks anything it must not.
+    
+        This is a genuine second line of defence, not a restatement of
+        ``summarize``: the payload is rendered back to the exact text that
+        will be stored, then that text is checked key by key and value by
+        value. A bug that lets an excluded key through, or that copies a
+        sensitive value into an entry, fails here even when ``summarize``
+        itself is wrong.
+        """
+        text = payload if isinstance(payload, str) else dumps(payload)
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise AuditWhitelistError("the audit summary is not valid JSON") from exc
+        if not isinstance(parsed, dict):
+            raise AuditWhitelistError("the audit summary must be a JSON object")
+    
+        allowed_keys = {"field", "sensitive", "changed", "before", "after", "band"}
+        for entry in parsed.get("fields", []):
+            name = entry.get("field")
+            if name not in self.whitelist:
+                raise AuditWhitelistError(f"field {name!r} is outside the whitelist")
+            surplus = set(entry) - allowed_keys
+            if surplus:
+                joined = ", ".join(sorted(surplus))
+                raise AuditWhitelistError(f"field {name!r} carries unexpected keys: {joined}")
+            if name in self.sensitive and ("before" in entry or "after" in entry):
+>               raise AuditWhitelistError(f"sensitive field {name!r} must not carry values")
+E               audit_sdk.errors.AuditWhitelistError: sensitive field 'amount_cents' must not carry values
+
+audit_sdk\fields.py:192: AuditWhitelistError
+______________ test_sensitive_fields_record_only_the_change_flag ______________
+
+session = <sqlalchemy.orm.session.Session object at 0x00000269E14C0310>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+
+    def test_sensitive_fields_record_only_the_change_flag(session, context) -> None:
+        """AC3: a phone number and an id card report changed, never their values."""
+>       row = _stage(session, context, before=BEFORE, after=AFTER)
+
+tests\test_ac3_whitelist.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_ac3_whitelist.py:40: in _stage
+    audit_sdk.record(
+audit_sdk\recorder.py:62: in record
+    policy.assert_clean(diff, before=before, after=after)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = FieldPolicy(whitelist=frozenset({'phone', 'status', 'owner', 'id_card', 'amount_cents', 'stage', 'name'}), sensitive=frozenset({'id_card', 'amount_cents', 'phone'}), bucketed=frozenset({'amount_cents'}), max_value_chars=120)
+payload = {'changed_fields': ['amount_cents', 'owner', 'phone', 'stage', 'status'], 'fields': [{'after': 130000, 'band': {'after...', ...}, {'after': 'member', 'before': 'lead', 'changed': True, 'field': 'stage', ...}, ...], 'ignored_field_count': 2}
+
+    def assert_clean(
+        self,
+        payload: Mapping[str, Any] | str,
+        *,
+        before: Mapping[str, Any] | None = None,
+        after: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Raise if the stored summary leaks anything it must not.
+    
+        This is a genuine second line of defence, not a restatement of
+        ``summarize``: the payload is rendered back to the exact text that
+        will be stored, then that text is checked key by key and value by
+        value. A bug that lets an excluded key through, or that copies a
+        sensitive value into an entry, fails here even when ``summarize``
+        itself is wrong.
+        """
+        text = payload if isinstance(payload, str) else dumps(payload)
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise AuditWhitelistError("the audit summary is not valid JSON") from exc
+        if not isinstance(parsed, dict):
+            raise AuditWhitelistError("the audit summary must be a JSON object")
+    
+        allowed_keys = {"field", "sensitive", "changed", "before", "after", "band"}
+        for entry in parsed.get("fields", []):
+            name = entry.get("field")
+            if name not in self.whitelist:
+                raise AuditWhitelistError(f"field {name!r} is outside the whitelist")
+            surplus = set(entry) - allowed_keys
+            if surplus:
+                joined = ", ".join(sorted(surplus))
+                raise AuditWhitelistError(f"field {name!r} carries unexpected keys: {joined}")
+            if name in self.sensitive and ("before" in entry or "after" in entry):
+>               raise AuditWhitelistError(f"sensitive field {name!r} must not carry values")
+E               audit_sdk.errors.AuditWhitelistError: sensitive field 'amount_cents' must not carry values
+
+audit_sdk\fields.py:192: AuditWhitelistError
+_______________ test_money_is_reported_as_a_band_not_as_a_value _______________
+
+session = <sqlalchemy.orm.session.Session object at 0x00000269E14B9DD0>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+
+    def test_money_is_reported_as_a_band_not_as_a_value(session, context) -> None:
+        """AC3: the exact amount stays out of the row; only its magnitude is kept."""
+>       row = _stage(session, context, before=BEFORE, after=AFTER)
+
+tests\test_ac3_whitelist.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_ac3_whitelist.py:40: in _stage
+    audit_sdk.record(
+audit_sdk\recorder.py:62: in record
+    policy.assert_clean(diff, before=before, after=after)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = FieldPolicy(whitelist=frozenset({'phone', 'status', 'owner', 'id_card', 'amount_cents', 'stage', 'name'}), sensitive=frozenset({'id_card', 'amount_cents', 'phone'}), bucketed=frozenset({'amount_cents'}), max_value_chars=120)
+payload = {'changed_fields': ['amount_cents', 'owner', 'phone', 'stage', 'status'], 'fields': [{'after': 130000, 'band': {'after...', ...}, {'after': 'member', 'before': 'lead', 'changed': True, 'field': 'stage', ...}, ...], 'ignored_field_count': 2}
+
+    def assert_clean(
+        self,
+        payload: Mapping[str, Any] | str,
+        *,
+        before: Mapping[str, Any] | None = None,
+        after: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Raise if the stored summary leaks anything it must not.
+    
+        This is a genuine second line of defence, not a restatement of
+        ``summarize``: the payload is rendered back to the exact text that
+        will be stored, then that text is checked key by key and value by
+        value. A bug that lets an excluded key through, or that copies a
+        sensitive value into an entry, fails here even when ``summarize``
+        itself is wrong.
+        """
+        text = payload if isinstance(payload, str) else dumps(payload)
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise AuditWhitelistError("the audit summary is not valid JSON") from exc
+        if not isinstance(parsed, dict):
+            raise AuditWhitelistError("the audit summary must be a JSON object")
+    
+        allowed_keys = {"field", "sensitive", "changed", "before", "after", "band"}
+        for entry in parsed.get("fields", []):
+            name = entry.get("field")
+            if name not in self.whitelist:
+                raise AuditWhitelistError(f"field {name!r} is outside the whitelist")
+            surplus = set(entry) - allowed_keys
+            if surplus:
+                joined = ", ".join(sorted(surplus))
+                raise AuditWhitelistError(f"field {name!r} carries unexpected keys: {joined}")
+            if name in self.sensitive and ("before" in entry or "after" in entry):
+>               raise AuditWhitelistError(f"sensitive field {name!r} must not carry values")
+E               audit_sdk.errors.AuditWhitelistError: sensitive field 'amount_cents' must not carry values
+
+audit_sdk\fields.py:192: AuditWhitelistError
+_____________ test_whitelisted_non_sensitive_fields_are_recorded ______________
+
+session = <sqlalchemy.orm.session.Session object at 0x00000269E14FAF10>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+
+    def test_whitelisted_non_sensitive_fields_are_recorded(session, context) -> None:
+        """AC3 boundary: the whitelist still lets ordinary fields through."""
+>       row = _stage(session, context, before=BEFORE, after=AFTER)
+
+tests\test_ac3_whitelist.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_ac3_whitelist.py:40: in _stage
+    audit_sdk.record(
+audit_sdk\recorder.py:62: in record
+    policy.assert_clean(diff, before=before, after=after)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = FieldPolicy(whitelist=frozenset({'phone', 'status', 'owner', 'id_card', 'amount_cents', 'stage', 'name'}), sensitive=frozenset({'id_card', 'amount_cents', 'phone'}), bucketed=frozenset({'amount_cents'}), max_value_chars=120)
+payload = {'changed_fields': ['amount_cents', 'owner', 'phone', 'stage', 'status'], 'fields': [{'after': 130000, 'band': {'after...', ...}, {'after': 'member', 'before': 'lead', 'changed': True, 'field': 'stage', ...}, ...], 'ignored_field_count': 2}
+
+    def assert_clean(
+        self,
+        payload: Mapping[str, Any] | str,
+        *,
+        before: Mapping[str, Any] | None = None,
+        after: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Raise if the stored summary leaks anything it must not.
+    
+        This is a genuine second line of defence, not a restatement of
+        ``summarize``: the payload is rendered back to the exact text that
+        will be stored, then that text is checked key by key and value by
+        value. A bug that lets an excluded key through, or that copies a
+        sensitive value into an entry, fails here even when ``summarize``
+        itself is wrong.
+        """
+        text = payload if isinstance(payload, str) else dumps(payload)
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise AuditWhitelistError("the audit summary is not valid JSON") from exc
+        if not isinstance(parsed, dict):
+            raise AuditWhitelistError("the audit summary must be a JSON object")
+    
+        allowed_keys = {"field", "sensitive", "changed", "before", "after", "band"}
+        for entry in parsed.get("fields", []):
+            name = entry.get("field")
+            if name not in self.whitelist:
+                raise AuditWhitelistError(f"field {name!r} is outside the whitelist")
+            surplus = set(entry) - allowed_keys
+            if surplus:
+                joined = ", ".join(sorted(surplus))
+                raise AuditWhitelistError(f"field {name!r} carries unexpected keys: {joined}")
+            if name in self.sensitive and ("before" in entry or "after" in entry):
+>               raise AuditWhitelistError(f"sensitive field {name!r} must not carry values")
+E               audit_sdk.errors.AuditWhitelistError: sensitive field 'amount_cents' must not carry values
+
+audit_sdk\fields.py:192: AuditWhitelistError
+____________________ test_ignored_field_count_is_reported _____________________
+
+session = <sqlalchemy.orm.session.Session object at 0x00000269E1524450>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+
+    def test_ignored_field_count_is_reported(session, context) -> None:
+        """AC3 boundary: dropped fields are counted, so the loss is visible in the row."""
+>       row = _stage(session, context, before=BEFORE, after=AFTER)
+
+tests\test_ac3_whitelist.py:125: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_ac3_whitelist.py:40: in _stage
+    audit_sdk.record(
+audit_sdk\recorder.py:62: in record
+    policy.assert_clean(diff, before=before, after=after)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = FieldPolicy(whitelist=frozenset({'phone', 'status', 'owner', 'id_card', 'amount_cents', 'stage', 'name'}), sensitive=frozenset({'id_card', 'amount_cents', 'phone'}), bucketed=frozenset({'amount_cents'}), max_value_chars=120)
+payload = {'changed_fields': ['amount_cents', 'owner', 'phone', 'stage', 'status'], 'fields': [{'after': 130000, 'band': {'after...', ...}, {'after': 'member', 'before': 'lead', 'changed': True, 'field': 'stage', ...}, ...], 'ignored_field_count': 2}
+
+    def assert_clean(
+        self,
+        payload: Mapping[str, Any] | str,
+        *,
+        before: Mapping[str, Any] | None = None,
+        after: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Raise if the stored summary leaks anything it must not.
+    
+        This is a genuine second line of defence, not a restatement of
+        ``summarize``: the payload is rendered back to the exact text that
+        will be stored, then that text is checked key by key and value by
+        value. A bug that lets an excluded key through, or that copies a
+        sensitive value into an entry, fails here even when ``summarize``
+        itself is wrong.
+        """
+        text = payload if isinstance(payload, str) else dumps(payload)
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise AuditWhitelistError("the audit summary is not valid JSON") from exc
+        if not isinstance(parsed, dict):
+            raise AuditWhitelistError("the audit summary must be a JSON object")
+    
+        allowed_keys = {"field", "sensitive", "changed", "before", "after", "band"}
+        for entry in parsed.get("fields", []):
+            name = entry.get("field")
+            if name not in self.whitelist:
+                raise AuditWhitelistError(f"field {name!r} is outside the whitelist")
+            surplus = set(entry) - allowed_keys
+            if surplus:
+                joined = ", ".join(sorted(surplus))
+                raise AuditWhitelistError(f"field {name!r} carries unexpected keys: {joined}")
+            if name in self.sensitive and ("before" in entry or "after" in entry):
+>               raise AuditWhitelistError(f"sensitive field {name!r} must not carry values")
+E               audit_sdk.errors.AuditWhitelistError: sensitive field 'amount_cents' must not carry values
+
+audit_sdk\fields.py:192: AuditWhitelistError
+=========================== short test summary info ===========================
+FAILED tests/test_ac3_whitelist.py::test_non_whitelisted_fields_never_reach_the_summary
+FAILED tests/test_ac3_whitelist.py::test_sensitive_fields_record_only_the_change_flag
+FAILED tests/test_ac3_whitelist.py::test_money_is_reported_as_a_band_not_as_a_value
+FAILED tests/test_ac3_whitelist.py::test_whitelisted_non_sensitive_fields_are_recorded
+FAILED tests/test_ac3_whitelist.py::test_ignored_field_count_is_reported - au...
+5 failed, 9 passed in 0.56s
+<path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))

@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+clean/
+*.egg-info/
+.coverage
+htmlcov/
+.env
+
+# Delivery working files, kept out of the published repository.
+REQUIREMENT.md
+HANDOFF.md
+BLOCKER.md
+delivery-response.json
+problem.json
+session-id.txt

@@ -1,0 +1,44 @@
+reverse control 5/5: ac3-guard-removed
+defect: the second line of defence is gone, so a hand-built leaky payload passes
+file: audit_sdk/fields.py
+test: tests/test_ac3_whitelist.py::test_assert_clean_catches_a_leak_the_summary_missed
+expected: non-zero exit with that test failing
+observed: exit=1 expected_test_named=True
+verdict: DETECTED
+
+--- captured output ---
+............F.                                                           [100%]
+================================== FAILURES ===================================
+_____________ test_assert_clean_catches_a_leak_the_summary_missed _____________
+
+    def test_assert_clean_catches_a_leak_the_summary_missed() -> None:
+        """AC3 boundary: the re-check works on the serialised text, not on trust.
+    
+        The payload here is hand-built to look like a summary that a broken
+        implementation could produce, so the guard is proven independently of the
+        code path that normally feeds it.
+        """
+        leaked = {
+            "fields": [
+                {
+                    "field": "status",
+                    "sensitive": False,
+                    "changed": True,
+                    "before": "pending",
+                    "after": "active with 13800000000",
+                }
+            ],
+            "changed_fields": ["status"],
+            "ignored_field_count": 0,
+        }
+>       with pytest.raises(audit_sdk.AuditWhitelistError, match="leaks the value"):
+E       Failed: DID NOT RAISE <class 'audit_sdk.errors.AuditWhitelistError'>
+
+tests\test_ac3_whitelist.py:209: Failed
+=========================== short test summary info ===========================
+FAILED tests/test_ac3_whitelist.py::test_assert_clean_catches_a_leak_the_summary_missed
+1 failed, 13 passed in 0.52s
+<path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))

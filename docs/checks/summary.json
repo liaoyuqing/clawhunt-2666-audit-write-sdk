@@ -1,0 +1,96 @@
+{
+  "generated_at": "2026-11-29T05:50:51Z",
+  "python": "3.11.9",
+  "backend": "postgresql",
+  "checks": [
+    {
+      "name": "offline-selftest",
+      "command": "python -m pytest -q -p no:cacheprovider",
+      "exit_code": 0,
+      "duration_seconds": 2.72,
+      "log_file": "offline-selftest.log",
+      "summary_line": "40 passed, 1 warning in 1.10s"
+    },
+    {
+      "name": "ac1",
+      "command": "python -m pytest tests/test_ac1_rollback.py -v -p no:cacheprovider",
+      "exit_code": 0,
+      "duration_seconds": 1.6,
+      "log_file": "ac1.log",
+      "summary_line": "============================== 5 passed in 0.34s =============================="
+    },
+    {
+      "name": "ac2",
+      "command": "python -m pytest tests/test_ac2_ip_digest.py -v -p no:cacheprovider",
+      "exit_code": 0,
+      "duration_seconds": 1.51,
+      "log_file": "ac2.log",
+      "summary_line": "============================== 7 passed in 0.32s =============================="
+    },
+    {
+      "name": "ac3",
+      "command": "python -m pytest tests/test_ac3_whitelist.py -v -p no:cacheprovider",
+      "exit_code": 0,
+      "duration_seconds": 1.44,
+      "log_file": "ac3.log",
+      "summary_line": "============================= 14 passed in 0.28s =============================="
+    },
+    {
+      "name": "api",
+      "command": "python -m pytest tests/test_api_integration.py -v -p no:cacheprovider",
+      "exit_code": 0,
+      "duration_seconds": 2.05,
+      "log_file": "api.log",
+      "summary_line": "======================== 5 passed, 1 warning in 0.89s ========================="
+    },
+    {
+      "name": "context",
+      "command": "python -m pytest tests/test_context.py -v -p no:cacheprovider",
+      "exit_code": 0,
+      "duration_seconds": 1.37,
+      "log_file": "context.log",
+      "summary_line": "============================== 9 passed in 0.24s =============================="
+    },
+    {
+      "name": "pytest-full",
+      "command": "python -m pytest -q -p no:cacheprovider",
+      "exit_code": 0,
+      "duration_seconds": 2.22,
+      "log_file": "pytest-full.log",
+      "summary_line": "40 passed, 1 warning in 1.01s"
+    },
+    {
+      "name": "mypy",
+      "command": "python -m mypy audit_sdk examples",
+      "exit_code": 0,
+      "duration_seconds": 0.53,
+      "log_file": "mypy.log",
+      "summary_line": "Success: no issues found in 16 source files"
+    },
+    {
+      "name": "ruff",
+      "command": "python -m ruff check .",
+      "exit_code": 0,
+      "duration_seconds": 0.2,
+      "log_file": "ruff.log",
+      "summary_line": "All checks passed!"
+    },
+    {
+      "name": "demo",
+      "command": "python -m examples.run_demo",
+      "exit_code": 0,
+      "duration_seconds": 0.67,
+      "log_file": "demo.log",
+      "summary_line": "demo summary: outbox_after_commit_and_rollback=1 published=1 audit_log_rows=1"
+    },
+    {
+      "name": "reverse",
+      "command": "python scripts/reverse_check.py",
+      "exit_code": 0,
+      "duration_seconds": 9.99,
+      "log_file": "reverse.log",
+      "summary_line": "all defects detected: True"
+    }
+  ],
+  "all_green": true
+}

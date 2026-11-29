@@ -1,0 +1,4 @@
+$ python -m ruff check .
+exit=0 duration=0.2s
+
+All checks passed!

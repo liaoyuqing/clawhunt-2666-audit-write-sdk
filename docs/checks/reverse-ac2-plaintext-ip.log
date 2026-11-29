@@ -1,0 +1,69 @@
+reverse control 2/5: ac2-plaintext-ip
+defect: the digest helper returns the readable address instead of a hash
+file: audit_sdk/digest.py
+test: tests/test_ac2_ip_digest.py::test_no_column_anywhere_holds_the_plaintext_ip
+expected: non-zero exit with that test failing
+observed: exit=1 expected_test_named=True
+verdict: DETECTED
+
+--- captured output ---
+FF.....                                                                  [100%]
+================================== FAILURES ===================================
+__________________ test_stored_digest_matches_recomputation ___________________
+
+session = <sqlalchemy.orm.session.Session object at 0x000002053A7CAD10>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+audit_salt = 'unit-test-salt-2f8c41d9b7a3'
+
+    def test_stored_digest_matches_recomputation(session, context, audit_salt: str) -> None:
+        """AC2: the same salt recomputes the stored digest byte for byte."""
+        _stage(session, context)
+        row = session.scalars(select(audit_sdk.AuditOutbox)).one()
+>       assert row.client_ip_digest == _expected_digest(PLAINTEXT_IP, audit_salt)
+E       AssertionError: assert '203.0.113.42' == '9bce09148107...89a4ed29e19e1'
+E         
+E         - 9bce091481078b3b757bb7c4457c6448ea4e25e3ffec9a1a71b89a4ed29e19e1
+E         + 203.0.113.42
+
+tests\test_ac2_ip_digest.py:30: AssertionError
+_______________ test_no_column_anywhere_holds_the_plaintext_ip ________________
+
+session = <sqlalchemy.orm.session.Session object at 0x000002053F346AD0>
+context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
+
+    def test_no_column_anywhere_holds_the_plaintext_ip(session, context) -> None:
+        """AC2: scan every text column of both tables for the literal address."""
+        _stage(session, context)
+        audit_sdk.publish_pending(session)
+    
+        hits: list[str] = []
+        for model in (audit_sdk.AuditOutbox, audit_sdk.AuditLog):
+            columns = [
+                c
+                for c in model.__table__.columns
+                if isinstance(c.type, String) or c.type.__class__.__name__ == "Text"
+            ]
+            for column in columns:
+                leaked = session.scalar(
+                    select(func.count())
+                    .select_from(model)
+                    .where(column.like(f"%{PLAINTEXT_IP}%"))
+                )
+                if leaked:
+                    hits.append(f"{model.__tablename__}.{column.name}")
+>       assert hits == [], f"plaintext IP found in columns: {hits}"
+E       AssertionError: plaintext IP found in columns: ['audit_outbox.client_ip_digest', 'audit_log.client_ip_digest']
+E       assert ['audit_outbo...nt_ip_digest'] == []
+E         
+E         Left contains 2 more items, first extra item: 'audit_outbox.client_ip_digest'
+E         Use -v to get more diff
+
+tests\test_ac2_ip_digest.py:55: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_ac2_ip_digest.py::test_stored_digest_matches_recomputation
+FAILED tests/test_ac2_ip_digest.py::test_no_column_anywhere_holds_the_plaintext_ip
+2 failed, 5 passed in 0.51s
+<path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))

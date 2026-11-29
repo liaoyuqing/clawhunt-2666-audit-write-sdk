@@ -1,0 +1,9 @@
+$ python scripts/reverse_check.py
+exit=0 duration=9.99s
+
+ac1-commit-inside-sdk: exit=1 detected=True log=reverse-ac1-commit-inside-sdk.log
+ac2-plaintext-ip: exit=1 detected=True log=reverse-ac2-plaintext-ip.log
+ac3-no-whitelist: exit=1 detected=True log=reverse-ac3-no-whitelist.log
+ac3-sensitive-value-leak: exit=1 detected=True log=reverse-ac3-sensitive-value-leak.log
+ac3-guard-removed: exit=1 detected=True log=reverse-ac3-guard-removed.log
+all defects detected: True
