@@ -50,10 +50,21 @@ from .queries import (
     count_outbox_pending,
     select_audit_for_org,
 )
-from .recorder import record
+from .recorder import (
+    BULK_CHUNK_SIZE,
+    MAX_IDENTIFIER_CHARS,
+    MAX_SUMMARY_CHARS,
+    AuditEntry,
+    record,
+    record_bulk,
+    record_many,
+)
 
 __all__ = [
+    "BULK_CHUNK_SIZE",
     "DIGEST_ALGORITHM",
+    "MAX_IDENTIFIER_CHARS",
+    "MAX_SUMMARY_CHARS",
     "DEFAULT_BUCKETED",
     "DEFAULT_POLICY",
     "DEFAULT_SENSITIVE",
@@ -64,6 +75,7 @@ __all__ = [
     "AuditConfigError",
     "AuditContext",
     "AuditContextError",
+    "AuditEntry",
     "AuditError",
     "AuditLog",
     "AuditOutbox",
@@ -84,6 +96,8 @@ __all__ = [
     "pending_select",
     "publish_pending",
     "record",
+    "record_bulk",
+    "record_many",
     "require_context",
     "resolve_ip_salt",
     "require_session",

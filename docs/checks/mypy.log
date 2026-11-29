@@ -1,4 +1,4 @@
 $ python -m mypy audit_sdk examples
-exit=0 duration=1.07s
+exit=0 duration=0.47s
 
 Success: no issues found in 16 source files

@@ -1,5 +1,5 @@
 $ python -m examples.run_demo
-exit=0 duration=0.64s
+exit=0 duration=0.65s
 
 database backend: postgresql
 business transaction rolled back: business step failed

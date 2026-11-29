@@ -128,6 +128,7 @@ def main() -> int:
         run("api", pytest("tests/test_api_integration.py"), env),
         run("context", pytest("tests/test_context.py"), env),
         run("batch", pytest("tests/test_batch_publisher.py"), env),
+        run("bulk", pytest("tests/test_bulk_record.py"), env),
         run("pytest-full", pytest(verbose=False), env),
         run("mypy", [python, "-m", "mypy", "audit_sdk", "examples"], env),
         run("ruff", [python, "-m", "ruff", "check", "."], env),

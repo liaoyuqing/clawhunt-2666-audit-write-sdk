@@ -1,13 +1,13 @@
 $ python -m pytest -q -p no:cacheprovider
-exit=0 duration=1.99s
+exit=0 duration=2.02s
 
-..............................................                           [100%]
+....................................................                     [100%]
 ============================== warnings summary ===============================
 <path>  <path> DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-46 passed, 1 warning in 0.98s
+52 passed, 1 warning in 1.03s
 <path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
