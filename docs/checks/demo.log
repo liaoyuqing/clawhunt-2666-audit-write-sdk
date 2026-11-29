@@ -1,7 +1,7 @@
 $ python -m examples.run_demo
-exit=0 duration=0.44s
+exit=0 duration=0.57s
 
-database backend: sqlite (offline default)
+database backend: postgresql
 business transaction rolled back: business step failed
 outbox rows after one commit and one rollback: 1
 audit_log rows before publishing: 0

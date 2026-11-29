@@ -1,5 +1,5 @@
 $ python -m pytest tests/test_bulk_record.py -v -p no:cacheprovider
-exit=0 duration=1.13s
+exit=0 duration=1.24s
 
 ============================= test session starts =============================
 platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- python
@@ -15,7 +15,7 @@ tests/test_bulk_record.py::test_bulk_accepts_entries_with_their_own_summaries PA
 tests/test_bulk_record.py::test_bulk_is_chunked_inside_the_same_transaction PASSED [ 83%]
 tests/test_bulk_record.py::test_bulk_rejects_an_empty_call PASSED        [100%]
 
-============================== 6 passed in 0.20s ==============================
+============================== 6 passed in 0.37s ==============================
 <path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 

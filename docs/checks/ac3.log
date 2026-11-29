@@ -1,5 +1,5 @@
 $ python -m pytest tests/test_ac3_whitelist.py -v -p no:cacheprovider
-exit=0 duration=1.02s
+exit=0 duration=1.12s
 
 ============================= test session starts =============================
 platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- python
@@ -23,7 +23,7 @@ tests/test_ac3_whitelist.py::test_assert_clean_catches_a_smuggled_value_in_an_al
 tests/test_ac3_whitelist.py::test_assert_clean_rejects_an_out_of_whitelist_key PASSED [ 92%]
 tests/test_ac3_whitelist.py::test_assert_clean_rejects_a_control_character_in_a_stored_label PASSED [100%]
 
-============================= 14 passed in 0.11s ==============================
+============================= 14 passed in 0.25s ==============================
 <path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 

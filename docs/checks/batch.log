@@ -1,5 +1,5 @@
 $ python -m pytest tests/test_batch_publisher.py -v -p no:cacheprovider
-exit=0 duration=1.1s
+exit=0 duration=1.24s
 
 ============================= test session starts =============================
 platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- python
@@ -15,7 +15,7 @@ tests/test_batch_publisher.py::test_pending_select_asks_for_a_row_lock_only_when
 tests/test_batch_publisher.py::test_publisher_is_a_no_op_when_the_outbox_is_empty PASSED [ 83%]
 tests/test_batch_publisher.py::test_second_publisher_picks_up_where_the_first_stopped PASSED [100%]
 
-============================== 6 passed in 0.19s ==============================
+============================== 6 passed in 0.28s ==============================
 <path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 

@@ -11,7 +11,7 @@ FF.....                                                                  [100%]
 ================================== FAILURES ===================================
 __________________ test_stored_digest_matches_recomputation ___________________
 
-session = <sqlalchemy.orm.session.Session object at 0x000002719FD38F90>
+session = <sqlalchemy.orm.session.Session object at 0x0000022B8C53F610>
 context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
 audit_salt = 'unit-test-salt-2f8c41d9b7a3'
 
@@ -28,7 +28,7 @@ E         + 203.0.113.42
 tests\test_ac2_ip_digest.py:30: AssertionError
 _______________ test_no_column_anywhere_holds_the_plaintext_ip ________________
 
-session = <sqlalchemy.orm.session.Session object at 0x000002719FCC3450>
+session = <sqlalchemy.orm.session.Session object at 0x0000022B8C75CF90>
 context = AuditContext(org_id=UUID('11111111-1111-4111-8111-111111111111'), site_id=UUID('22222222-2222-4222-8222-222222222222'), actor='user:tester', request_id='req-0001', client_ip='203.0.113.42')
 
     def test_no_column_anywhere_holds_the_plaintext_ip(session, context) -> None:
@@ -62,7 +62,7 @@ tests\test_ac2_ip_digest.py:55: AssertionError
 =========================== short test summary info ===========================
 FAILED tests/test_ac2_ip_digest.py::test_stored_digest_matches_recomputation
 FAILED tests/test_ac2_ip_digest.py::test_no_column_anywhere_holds_the_plaintext_ip
-2 failed, 5 passed in 0.25s
+2 failed, 5 passed in 0.40s
 <path> PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
