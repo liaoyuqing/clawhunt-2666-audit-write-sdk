@@ -1,0 +1,4 @@
+$ python -m reference.audit_single_file
+exit=0 duration=0.42s
+
+{"commit_rows": 1, "rollback_rows": 0, "digest_hex": 64, "plaintext_hits": 0, "bulk_rows": 3, "all_checks_passed": true}

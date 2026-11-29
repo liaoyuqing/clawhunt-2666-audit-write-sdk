@@ -79,6 +79,8 @@ def run(name: str, command: list[str], env: dict[str, str]) -> CheckResult:
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     elapsed = round(time.perf_counter() - started, 2)
@@ -129,6 +131,7 @@ def main() -> int:
         run("context", pytest("tests/test_context.py"), env),
         run("batch", pytest("tests/test_batch_publisher.py"), env),
         run("bulk", pytest("tests/test_bulk_record.py"), env),
+        run("reference-selftest", [sys.executable, "-m", "reference.audit_single_file"], offline),
         run("pytest-full", pytest(verbose=False), env),
         run("mypy", [python, "-m", "mypy", "audit_sdk", "examples"], env),
         run("ruff", [python, "-m", "ruff", "check", "."], env),

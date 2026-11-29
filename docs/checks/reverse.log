@@ -1,5 +1,5 @@
 $ python scripts/reverse_check.py
-exit=0 duration=8.8s
+exit=0 duration=7.23s
 
 ac1-commit-inside-sdk: exit=1 detected=True log=reverse-ac1-commit-inside-sdk.log
 ac2-plaintext-ip: exit=1 detected=True log=reverse-ac2-plaintext-ip.log

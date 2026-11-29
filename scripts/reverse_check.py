@@ -78,8 +78,10 @@ MUTATIONS: tuple[Mutation, ...] = (
     Mutation(
         key="ac3-no-whitelist",
         target="audit_sdk/fields.py",
-        original="            if key not in self.whitelist:\n                continue\n",
-        broken="            # reverse control: whitelist check removed\n",
+        original=(
+            "        seen = sorted(key for key in (set(left) | set(right)) if key in self.whitelist)\n"
+        ),
+        broken="        seen = sorted(set(left) | set(right))  # reverse control: whitelist ignored\n",
         test_path="tests/test_ac3_whitelist.py",
         expected_failure="test_non_whitelisted_fields_never_reach_the_summary",
         description="every field reaches the summary, including the excluded ones",
@@ -88,11 +90,20 @@ MUTATIONS: tuple[Mutation, ...] = (
         key="ac3-sensitive-value-leak",
         target="audit_sdk/fields.py",
         original=(
-            '                entry: dict[str, Any] = {"field": name, "sensitive": True, "changed": changed}'
+            "            entry: dict[str, Any] = {\n"
+            '                "field": name,\n'
+            '                "sensitive": name in self.sensitive,\n'
+            '                "changed": old != new,\n'
+            "            }\n"
         ),
         broken=(
-            '                entry: dict[str, Any] = {"field": name, "sensitive": True,'
-            '                                        "changed": changed, "before": old, "after": new}'
+            "            entry: dict[str, Any] = {\n"
+            '                "field": name,\n'
+            '                "sensitive": name in self.sensitive,\n'
+            '                "changed": old != new,\n'
+            '                "before": old,\n'
+            '                "after": new,\n'
+            "            }\n"
         ),
         test_path="tests/test_ac3_whitelist.py",
         expected_failure="test_sensitive_fields_record_only_the_change_flag",
@@ -108,7 +119,7 @@ MUTATIONS: tuple[Mutation, ...] = (
         ),
         broken="        # reverse control: the leak check is disabled\n",
         test_path="tests/test_ac3_whitelist.py",
-        expected_failure="test_assert_clean_catches_a_leak_the_summary_missed",
+        expected_failure="test_assert_clean_catches_a_smuggled_value_in_an_allowed_key",
         description="the second line of defence is gone, so a hand-built leaky payload passes",
     ),
 )

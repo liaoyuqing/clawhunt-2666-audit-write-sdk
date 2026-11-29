@@ -66,7 +66,6 @@ const commit = await gh('POST', '/repos/' + OWNER + '/' + REPO + '/git/commits',
 });
 await gh('PATCH', '/repos/' + OWNER + '/' + REPO + '/git/refs/heads/main', { sha: commit.sha, force: true });
 console.log('commit=' + commit.sha);
-writeFileSync(ROOT + '/scripts/_pushed.json', JSON.stringify({ commit: commit.sha, tree: tree.sha, files: entries.length }, null, 2));
 
 const anonRepo = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO, { headers: { 'User-Agent': 'anon' } });
 const anonJson = await anonRepo.json();

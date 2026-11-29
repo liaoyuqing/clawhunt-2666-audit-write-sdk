@@ -1,7 +1,7 @@
 $ python -m examples.run_demo
-exit=0 duration=0.65s
+exit=0 duration=0.44s
 
-database backend: postgresql
+database backend: sqlite (offline default)
 business transaction rolled back: business step failed
 outbox rows after one commit and one rollback: 1
 audit_log rows before publishing: 0
@@ -13,7 +13,7 @@ published rows:
     "action": "member.activate",
     "actor": "user:alice",
     "request_id": "req-demo-1",
-    "client_ip_digest": "9bce091481078b3b757bb7c4457c6448ea4e25e3ffec9a1a71b89a4ed29e19e1",
+    "client_ip_digest": "4993b1559aa55cf527a86e55fcb8a4dd03c36162191f736b20516f9592c26cff",
     "diff": {
       "changed_fields": [
         "amount_cents",
@@ -23,26 +23,20 @@ published rows:
       ],
       "fields": [
         {
-          "band": {
-            "after": "under-10000",
-            "before": "under-10000"
-          },
           "changed": true,
           "field": "amount_cents",
           "sensitive": true
         },
         {
-          "after": "Demo Member A",
-          "before": "Demo Member A",
           "changed": false,
           "field": "name",
+          "kind": "str",
           "sensitive": false
         },
         {
-          "after": "user:bob",
-          "before": "user:alice",
           "changed": true,
           "field": "owner",
+          "kind": "str",
           "sensitive": false
         },
         {
@@ -51,17 +45,15 @@ published rows:
           "sensitive": true
         },
         {
-          "after": "member",
-          "before": "lead",
           "changed": true,
           "field": "stage",
+          "kind": "str",
           "sensitive": false
         },
         {
-          "after": "active",
-          "before": "pending",
           "changed": true,
           "field": "status",
+          "kind": "str",
           "sensitive": false
         }
       ],

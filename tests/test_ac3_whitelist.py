@@ -1,4 +1,4 @@
-"""AC3: only whitelisted fields reach the summary, sensitive ones only as flags."""
+"""AC3: only whitelisted fields reach the summary, and no value ever does."""
 
 from __future__ import annotations
 
@@ -34,8 +34,28 @@ AFTER = {
     "raw_payload": {"token": "another-opaque-value"},
 }
 
+#: Every value that appears in either side and must never be stored.
+FORBIDDEN = (
+    "13800000000",
+    "13900000000",
+    "11010519491231002X",
+    "125000",
+    "130000",
+    "Demo Member A",
+    "pending",
+    "active",
+    "lead",
+    "member",
+    "user:alice",
+    "user:bob",
+    "negotiation notes, do not expose",
+    "changed note, still private",
+    "opaque-value",
+    "another-opaque-value",
+)
 
-def _stage(session, context, *, before=None, after=None):
+
+def _stage(session, context, *, before=None, after=None, policy=None):
     with audit_sdk.bound_context(context), audit_sdk.session_scope(session), session.begin():
         audit_sdk.record(
             "member.update",
@@ -44,6 +64,7 @@ def _stage(session, context, *, before=None, after=None):
             "update member",
             before=before,
             after=after,
+            policy=policy or audit_sdk.DEFAULT_POLICY,
         )
     return session.scalars(select(audit_sdk.AuditOutbox)).one()
 
@@ -54,70 +75,53 @@ def test_non_whitelisted_fields_never_reach_the_summary(session, context) -> Non
     serialised = json.dumps(row.diff, ensure_ascii=False)
     assert "internal_note" not in serialised
     assert "raw_payload" not in serialised
-    assert BEFORE["internal_note"] not in serialised
-    assert AFTER["internal_note"] not in serialised
+    assert "negotiation" not in serialised
     assert "opaque-value" not in serialised
-    assert "another-opaque-value" not in serialised
+
+
+def test_no_value_of_any_kind_is_stored(session, context) -> None:
+    """AC3: stronger than the criterion - the whole summary carries no values."""
+    row = _stage(session, context, before=BEFORE, after=AFTER)
+    serialised = json.dumps(row.diff, ensure_ascii=False)
+    leaked = [value for value in FORBIDDEN if value in serialised]
+    assert leaked == [], f"values reached the summary: {leaked}"
+
+
+def test_every_entry_is_a_flag_triple(session, context) -> None:
+    """AC3: an entry carries a field name, a sensitivity flag and a change flag."""
+    row = _stage(session, context, before=BEFORE, after=AFTER)
+    for entry in row.diff["fields"]:
+        assert set(entry) <= {"field", "sensitive", "changed", "kind"}
+        assert "before" not in entry and "after" not in entry and "band" not in entry
+        assert entry["field"] in audit_sdk.DEFAULT_WHITELIST
+        if entry["sensitive"]:
+            assert set(entry) == {"field", "sensitive", "changed"}
 
 
 def test_sensitive_fields_record_only_the_change_flag(session, context) -> None:
-    """AC3: a phone number and an id card report changed, never their values."""
+    """AC3: a phone number, an id card and an amount report changed, never a value."""
     row = _stage(session, context, before=BEFORE, after=AFTER)
     entries = {entry["field"]: entry for entry in row.diff["fields"]}
-    for name in ("phone", "id_card"):
-        assert entries[name]["sensitive"] is True
+    for name in ("phone", "id_card", "amount_cents"):
         assert set(entries[name]) == {"field", "sensitive", "changed"}
+        assert entries[name]["sensitive"] is True
     assert entries["phone"]["changed"] is True
+    assert entries["amount_cents"]["changed"] is True
     assert entries["id_card"]["changed"] is False
 
-    serialised = json.dumps(row.diff, ensure_ascii=False)
-    assert BEFORE["phone"] not in serialised
-    assert AFTER["phone"] not in serialised
-    assert BEFORE["id_card"] not in serialised
 
-
-def test_money_is_reported_as_a_band_not_as_a_value(session, context) -> None:
-    """AC3: the exact amount stays out of the row; only its magnitude is kept."""
+def test_ordinary_fields_report_a_change_without_their_text(session, context) -> None:
+    """AC3: a whitelisted ordinary field reports changed and a type, not content."""
     row = _stage(session, context, before=BEFORE, after=AFTER)
-    entry = next(item for item in row.diff["fields"] if item["field"] == "amount_cents")
-    assert set(entry) == {"field", "sensitive", "changed", "band"}
-    assert entry["sensitive"] is True
-    assert entry["changed"] is True
-    assert entry["band"] == {"before": "under-10000", "after": "under-10000"}
-
-    serialised = json.dumps(row.diff, ensure_ascii=False)
-    assert str(BEFORE["amount_cents"]) not in serialised
-    assert str(AFTER["amount_cents"]) not in serialised
-    assert "125000" not in serialised
-    assert "130000" not in serialised
-
-
-def test_money_band_boundaries_are_inclusive() -> None:
-    """AC3 boundary: the band edges are documented, so they cannot drift."""
-    assert audit_sdk.money_band(0) == "zero"
-    assert audit_sdk.money_band(1) == "under-100"
-    assert audit_sdk.money_band(10_000) == "under-100"
-    assert audit_sdk.money_band(10_001) == "under-1000"
-    assert audit_sdk.money_band(100_000) == "under-1000"
-    assert audit_sdk.money_band(100_001) == "under-10000"
-    assert audit_sdk.money_band(1_000_000) == "under-10000"
-    assert audit_sdk.money_band(1_000_001) == "10000-and-above"
-    assert audit_sdk.money_band(-250) == "under-100"
-    assert audit_sdk.money_band(None) is None
-
-
-def test_whitelisted_non_sensitive_fields_are_recorded(session, context) -> None:
-    """AC3 boundary: the whitelist still lets ordinary fields through."""
-    row = _stage(session, context, before=BEFORE, after=AFTER)
-    entries = {entry["field"]: entry for entry in row.diff["fields"]}
-    assert entries["status"] == {
-        "field": "status",
-        "sensitive": False,
-        "changed": True,
-        "before": "pending",
-        "after": "active",
-    }
-    assert row.diff["changed_fields"] == ["amount_cents", "owner", "phone", "stage", "status"]
+    entry = next(item for item in row.diff["fields"] if item["field"] == "status")
+    assert entry == {"field": "status", "sensitive": False, "changed": True, "kind": "str"}
+    assert row.diff["changed_fields"] == [
+        "amount_cents",
+        "owner",
+        "phone",
+        "stage",
+        "status",
+    ]
 
 
 def test_ignored_field_count_is_reported(session, context) -> None:
@@ -129,18 +133,9 @@ def test_ignored_field_count_is_reported(session, context) -> None:
 def test_custom_whitelist_is_honoured(session, context) -> None:
     """AC3 boundary: a caller may narrow the whitelist for its own object type."""
     narrow = audit_sdk.FieldPolicy(whitelist=frozenset({"status"}), sensitive=frozenset())
-    with audit_sdk.bound_context(context), audit_sdk.session_scope(session), session.begin():
-        audit_sdk.record(
-            "member.update",
-            "member",
-            str(uuid.uuid4()),
-            "update member",
-            before=BEFORE,
-            after=AFTER,
-            policy=narrow,
-        )
-    row = session.scalars(select(audit_sdk.AuditOutbox)).one()
+    row = _stage(session, context, before=BEFORE, after=AFTER, policy=narrow)
     assert [entry["field"] for entry in row.diff["fields"]] == ["status"]
+    assert "pending" not in json.dumps(row.diff)
 
 
 def test_empty_whitelist_is_rejected() -> None:
@@ -155,60 +150,42 @@ def test_sensitive_field_outside_whitelist_is_rejected() -> None:
         audit_sdk.FieldPolicy(whitelist=frozenset({"status"}), sensitive=frozenset({"phone"}))
 
 
-def test_band_on_a_non_sensitive_field_is_rejected() -> None:
-    """AC3 boundary: banding is reserved for fields that carry no value."""
-    with pytest.raises(audit_sdk.AuditWhitelistError):
-        audit_sdk.FieldPolicy(
-            whitelist=frozenset({"status", "amount_cents"}),
-            sensitive=frozenset({"amount_cents"}),
-            bucketed=frozenset({"status"}),
-        )
-
-
-def test_long_values_are_truncated_before_storage(session, context) -> None:
-    """AC3 boundary: an oversized value cannot smuggle a payload into the row."""
-    long_name = "x" * 400
-    row = _stage(session, context, before={"name": "short"}, after={"name": long_name})
-    entry = next(item for item in row.diff["fields"] if item["field"] == "name")
-    assert entry["after"].endswith("<truncated>")
-    assert len(entry["after"]) == audit_sdk.DEFAULT_POLICY.max_value_chars + len("...<truncated>")
-
-
 def test_nested_values_are_described_by_type_only(session, context) -> None:
     """AC3 boundary: a whitelisted key holding a dict leaks no inner content."""
-    policy = audit_sdk.FieldPolicy(
-        whitelist=frozenset({"owner"}),
-        sensitive=frozenset(),
-    )
+    policy = audit_sdk.FieldPolicy(whitelist=frozenset({"owner"}), sensitive=frozenset())
     summary = policy.summarize({"owner": {"id": "u-1", "phone": "13800000000"}}, None)
-    entry = summary["fields"][0]
-    assert entry["before"] == "<dict>"
+    assert summary["fields"][0]["kind"] == "dict"
     assert "13800000000" not in json.dumps(summary)
+    policy.assert_clean(summary)
 
 
 def test_assert_clean_catches_a_leak_the_summary_missed() -> None:
-    """AC3 boundary: the re-check works on the serialised text, not on trust.
-
-    The payload here is hand-built to look like a summary that a broken
-    implementation could produce, so the guard is proven independently of the
-    code path that normally feeds it.
-    """
+    """AC3 boundary: the re-check works on the serialised text, not on trust."""
     leaked = {
-        "fields": [
-            {
-                "field": "status",
-                "sensitive": False,
-                "changed": True,
-                "before": "pending",
-                "after": "active with 13800000000",
-            }
-        ],
+        "fields": [{"field": "status", "sensitive": False, "changed": True,
+                    "before": "pending", "after": "active with 13800000000"}],
         "changed_fields": ["status"],
+        "ignored_field_count": 0,
+    }
+    with pytest.raises(audit_sdk.AuditWhitelistError, match="stored value"):
+        audit_sdk.DEFAULT_POLICY.assert_clean(
+            leaked,
+            before={"phone": "13800000000"},
+            after={"phone": "13800000000"},
+        )
+
+
+def test_assert_clean_catches_a_smuggled_value_in_an_allowed_key() -> None:
+    """AC3 boundary: a value pasted into an allowed key is still caught."""
+    smuggled = {
+        "fields": [{"field": "status", "sensitive": False, "changed": True,
+                    "kind": "str 13800000000"}],
+        "changed_fields": [],
         "ignored_field_count": 0,
     }
     with pytest.raises(audit_sdk.AuditWhitelistError, match="leaks the value"):
         audit_sdk.DEFAULT_POLICY.assert_clean(
-            leaked,
+            smuggled,
             before={"phone": "13800000000"},
             after={"phone": "13800000000"},
         )
@@ -223,3 +200,15 @@ def test_assert_clean_rejects_an_out_of_whitelist_key() -> None:
     }
     with pytest.raises(audit_sdk.AuditWhitelistError, match="outside the whitelist"):
         audit_sdk.DEFAULT_POLICY.assert_clean(smuggled)
+
+
+def test_assert_clean_rejects_a_control_character_in_a_stored_label() -> None:
+    """AC3 boundary: a control character cannot ride along in a stored label."""
+    forged = {
+        "fields": [{"field": "status", "sensitive": False, "changed": True,
+                    "kind": "str\nInjected: true"}],
+        "changed_fields": [],
+        "ignored_field_count": 0,
+    }
+    with pytest.raises(audit_sdk.AuditWhitelistError, match="control character"):
+        audit_sdk.DEFAULT_POLICY.assert_clean(forged)
