@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from .models import AuditLog, AuditOutbox, utcnow
@@ -27,6 +27,29 @@ class PublishResult:
             "already_present": self.already_present,
             "scanned": self.scanned,
         }
+
+
+def pending_select(
+    batch_size: int = DEFAULT_BATCH_SIZE,
+    *,
+    lock: bool = True,
+) -> Select[tuple[AuditOutbox]]:
+    """Return the query that picks the next batch of unpublished rows.
+
+    ``lock`` adds ``FOR UPDATE SKIP LOCKED``, which lets several publishers
+    drain the outbox at once without blocking each other. The clause is only
+    valid on a server that supports row locks, so the caller decides; the
+    offline SQLite path passes ``lock=False`` and relies on its single writer.
+    """
+    statement = (
+        select(AuditOutbox)
+        .where(AuditOutbox.published_at.is_(None))
+        .order_by(AuditOutbox.occurred_at)
+        .limit(batch_size)
+    )
+    if lock:
+        statement = statement.with_for_update(skip_locked=True)
+    return statement
 
 
 def _to_log(row: AuditOutbox) -> AuditLog:
@@ -51,7 +74,7 @@ def _to_log(row: AuditOutbox) -> AuditLog:
 
 
 def publish_pending(session: Session, *, batch_size: int = DEFAULT_BATCH_SIZE) -> PublishResult:
-    """Copy unpublished outbox rows into ``audit_log`` and mark them done.
+    """Copy one batch of unpublished outbox rows into ``audit_log``.
 
     Runs in its own transaction, strictly after the business transaction
     committed: nothing here can resurrect a row that was rolled back.
@@ -59,20 +82,11 @@ def publish_pending(session: Session, *, batch_size: int = DEFAULT_BATCH_SIZE) -
     Idempotency has two layers. Rows already present in ``audit_log`` are
     filtered out before insertion, and the unique constraint on
     ``audit_log.source_outbox_id`` stops a concurrent worker that raced past
-    the filter. On PostgreSQL the read takes ``FOR UPDATE SKIP LOCKED`` so
-    several publishers can run at once without blocking each other; on the
-    SQLite used by the offline self-test that clause is skipped, because the
-    file database serialises writers anyway.
+    the filter. Call it in a loop until ``scanned`` is zero to drain the
+    outbox; each call moves at most ``batch_size`` rows.
     """
-    statement = (
-        select(AuditOutbox)
-        .where(AuditOutbox.published_at.is_(None))
-        .order_by(AuditOutbox.occurred_at)
-        .limit(batch_size)
-    )
-    if session.bind is not None and session.bind.dialect.name == "postgresql":
-        statement = statement.with_for_update(skip_locked=True)
-    rows = list(session.scalars(statement))
+    locked = session.bind is not None and session.bind.dialect.name == "postgresql"
+    rows = list(session.scalars(pending_select(batch_size, lock=locked)))
     if not rows:
         session.commit()
         return PublishResult(published=0, already_present=0, scanned=0)

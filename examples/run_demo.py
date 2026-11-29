@@ -126,8 +126,18 @@ def main() -> int:
         print(f"outbox rows after one commit and one rollback: {len(staged)}")
         print(f"audit_log rows before publishing: {audit_sdk.count_audit_log(session)}")
 
-        result = audit_sdk.publish_pending(session)
-        print(f"publisher pass: published={result.published} already_present={result.already_present}")
+        # The publisher is a batch API: one call moves at most batch_size rows,
+        # so a worker loops until a pass scans nothing. The demo drains with a
+        # deliberately tiny batch to show the loop, not because one pass fails.
+        drained = 0
+        passes = 0
+        while True:
+            result = audit_sdk.publish_pending(session, batch_size=1)
+            passes += 1
+            drained += result.published
+            if result.scanned == 0:
+                break
+        print(f"publisher passes: {passes} published={drained} already_present={result.already_present}")
         published_count = audit_sdk.count_audit_log(session)
         print(f"audit_log rows after publishing: {published_count}")
 
@@ -148,7 +158,7 @@ def main() -> int:
     print("AUDIT_IP_SALT present:", bool(os.environ.get(audit_sdk.IP_SALT_ENV)))
     print(
         "demo summary: outbox_after_commit_and_rollback=1 "
-        f"published={result.published} audit_log_rows={published_count}"
+        f"published={drained} audit_log_rows={published_count}"
     )
     return 0
 

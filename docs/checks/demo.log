@@ -1,11 +1,11 @@
 $ python -m examples.run_demo
-exit=0 duration=0.67s
+exit=0 duration=0.64s
 
 database backend: postgresql
 business transaction rolled back: business step failed
 outbox rows after one commit and one rollback: 1
 audit_log rows before publishing: 0
-publisher pass: published=1 already_present=0
+publisher passes: 2 published=1 already_present=0
 audit_log rows after publishing: 1
 published rows:
 [

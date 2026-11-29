@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T05:50:51Z",
+  "generated_at": "2026-11-29T06:01:16Z",
   "python": "3.11.9",
   "backend": "postgresql",
   "checks": [
@@ -7,63 +7,71 @@
       "name": "offline-selftest",
       "command": "python -m pytest -q -p no:cacheprovider",
       "exit_code": 0,
-      "duration_seconds": 2.72,
+      "duration_seconds": 1.99,
       "log_file": "offline-selftest.log",
-      "summary_line": "40 passed, 1 warning in 1.10s"
+      "summary_line": "46 passed, 1 warning in 0.98s"
     },
     {
       "name": "ac1",
       "command": "python -m pytest tests/test_ac1_rollback.py -v -p no:cacheprovider",
       "exit_code": 0,
-      "duration_seconds": 1.6,
+      "duration_seconds": 1.31,
       "log_file": "ac1.log",
-      "summary_line": "============================== 5 passed in 0.34s =============================="
+      "summary_line": "============================== 5 passed in 0.27s =============================="
     },
     {
       "name": "ac2",
       "command": "python -m pytest tests/test_ac2_ip_digest.py -v -p no:cacheprovider",
       "exit_code": 0,
-      "duration_seconds": 1.51,
+      "duration_seconds": 1.29,
       "log_file": "ac2.log",
-      "summary_line": "============================== 7 passed in 0.32s =============================="
+      "summary_line": "============================== 7 passed in 0.29s =============================="
     },
     {
       "name": "ac3",
       "command": "python -m pytest tests/test_ac3_whitelist.py -v -p no:cacheprovider",
       "exit_code": 0,
-      "duration_seconds": 1.44,
+      "duration_seconds": 1.26,
       "log_file": "ac3.log",
-      "summary_line": "============================= 14 passed in 0.28s =============================="
+      "summary_line": "============================= 14 passed in 0.24s =============================="
     },
     {
       "name": "api",
       "command": "python -m pytest tests/test_api_integration.py -v -p no:cacheprovider",
       "exit_code": 0,
-      "duration_seconds": 2.05,
+      "duration_seconds": 1.88,
       "log_file": "api.log",
-      "summary_line": "======================== 5 passed, 1 warning in 0.89s ========================="
+      "summary_line": "======================== 5 passed, 1 warning in 0.79s ========================="
     },
     {
       "name": "context",
       "command": "python -m pytest tests/test_context.py -v -p no:cacheprovider",
       "exit_code": 0,
-      "duration_seconds": 1.37,
+      "duration_seconds": 1.23,
       "log_file": "context.log",
-      "summary_line": "============================== 9 passed in 0.24s =============================="
+      "summary_line": "============================== 9 passed in 0.21s =============================="
+    },
+    {
+      "name": "batch",
+      "command": "python -m pytest tests/test_batch_publisher.py -v -p no:cacheprovider",
+      "exit_code": 0,
+      "duration_seconds": 1.41,
+      "log_file": "batch.log",
+      "summary_line": "============================== 6 passed in 0.39s =============================="
     },
     {
       "name": "pytest-full",
       "command": "python -m pytest -q -p no:cacheprovider",
       "exit_code": 0,
-      "duration_seconds": 2.22,
+      "duration_seconds": 2.02,
       "log_file": "pytest-full.log",
-      "summary_line": "40 passed, 1 warning in 1.01s"
+      "summary_line": "46 passed, 1 warning in 0.97s"
     },
     {
       "name": "mypy",
       "command": "python -m mypy audit_sdk examples",
       "exit_code": 0,
-      "duration_seconds": 0.53,
+      "duration_seconds": 1.07,
       "log_file": "mypy.log",
       "summary_line": "Success: no issues found in 16 source files"
     },
@@ -71,7 +79,7 @@
       "name": "ruff",
       "command": "python -m ruff check .",
       "exit_code": 0,
-      "duration_seconds": 0.2,
+      "duration_seconds": 0.19,
       "log_file": "ruff.log",
       "summary_line": "All checks passed!"
     },
@@ -79,7 +87,7 @@
       "name": "demo",
       "command": "python -m examples.run_demo",
       "exit_code": 0,
-      "duration_seconds": 0.67,
+      "duration_seconds": 0.64,
       "log_file": "demo.log",
       "summary_line": "demo summary: outbox_after_commit_and_rollback=1 published=1 audit_log_rows=1"
     },
@@ -87,7 +95,7 @@
       "name": "reverse",
       "command": "python scripts/reverse_check.py",
       "exit_code": 0,
-      "duration_seconds": 9.99,
+      "duration_seconds": 8.28,
       "log_file": "reverse.log",
       "summary_line": "all defects detected: True"
     }

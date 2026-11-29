@@ -43,7 +43,7 @@ from .fields import (
     money_band,
 )
 from .models import AuditLog, AuditOutbox, Base, OrgScoped, utcnow
-from .publisher import PublishResult, publish_pending
+from .publisher import PublishResult, pending_select, publish_pending
 from .queries import (
     count_audit_log,
     count_outbox,
@@ -81,6 +81,7 @@ __all__ = [
     "ip_digest",
     "money_band",
     "normalize_client_ip",
+    "pending_select",
     "publish_pending",
     "record",
     "require_context",

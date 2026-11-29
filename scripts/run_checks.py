@@ -127,6 +127,7 @@ def main() -> int:
         run("ac3", pytest("tests/test_ac3_whitelist.py"), env),
         run("api", pytest("tests/test_api_integration.py"), env),
         run("context", pytest("tests/test_context.py"), env),
+        run("batch", pytest("tests/test_batch_publisher.py"), env),
         run("pytest-full", pytest(verbose=False), env),
         run("mypy", [python, "-m", "mypy", "audit_sdk", "examples"], env),
         run("ruff", [python, "-m", "ruff", "check", "."], env),
